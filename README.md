@@ -1,9 +1,11 @@
-# Attention
-## ⚠️ This repository is no longer maintained any more. Please move to: https://github.com/RT-Thread/rt-thread/tree/master/components/fal
-
-# FAL：Flash Abstraction Layer
+# FAL：Flash Abstraction Layer (Standalone)
 
 [Chinese](./README_ZH.md) | English
+
+> **This is the standalone version of FAL**, extracted from [RT-Thread/components/fal](https://github.com/RT-Thread/rt-thread/tree/master/components/fal).
+> All RT-Thread specific dependencies have been removed. This library can be used on bare-metal or with any RTOS.
+>
+> For the raw RT-Thread integrated version, see the [`rtthread`](../../tree/rtthread) branch.
 
 ## 1. Introduction to FAL
 

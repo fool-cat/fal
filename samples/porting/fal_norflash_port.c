@@ -1,4 +1,16 @@
+/*
+ * Copyright (c) 2006-2024, RT-Thread Development Team
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Change Logs:
+ * Date           Author       Notes
+ * 2024-06-21     fool-cat     standalone: use stdlib and standard C macros
+ */
+
 #include <fal.h>
+#include <stdlib.h>
+#include <string.h>
 #include "fal_def.h"
 
 #define FLASH_SECTOR_SIZE      ( 4 * 1024 )
@@ -6,11 +18,11 @@
 #define FLASH_END_ADDR         0x01000000U  // 16*1024*1024
 
 #define FLASH_PROGRAM_MIN_SIZE 256  // 256 bytes
-//每次对falsh写入时 底层可以写入的最大字节数为 FLASH_PAGE_SIZE
+// Minimum program size for flash write
 #define FLASH_PAGE_SIZE        FLASH_PROGRAM_MIN_SIZE  // 256 bytes
 
 /**
- * @brief 需要实现以下函数
+ * @brief User must implement the following flash driver functions
  */
 extern int norflash_init( void );
 extern void norflash_read( uint8_t* pbuf, uint32_t addr, uint16_t datalen );
@@ -32,7 +44,7 @@ static int32_t get_sector( uint32_t address )
     if ( address < FLASH_END_ADDR && address >= FLASH_START_ADDR ) {
         address -= FLASH_START_ADDR;
         sector = address / FLASH_SECTOR_SIZE;
-        return sector;
+        return (int32_t)sector;
     }
     return -1;
 }
@@ -46,8 +58,8 @@ static int init( void )
 
 static int read( long offset, uint8_t* buf, size_t size )
 {
-    norflash_read( buf, offset + FLASH_START_ADDR, size );
-    return size;
+    norflash_read( buf, (uint32_t)(offset + FLASH_START_ADDR), (uint16_t)size );
+    return (int)size;
 }
 
 static uint32_t judge_whether_erase( uint8_t* sector_buf, uint16_t len )
@@ -61,20 +73,20 @@ static uint32_t judge_whether_erase( uint8_t* sector_buf, uint16_t len )
     return 0;
 }
 /**
- * @brief
+ * @brief Write data within a sector boundary
  *
- * @param offset 绝对地址
- * @param buf 读出来的扇区数据缓存
- * @param size 从扇区开始要写的长度 小于扇区大小
+ * @param offset absolute address
+ * @param buf data buffer
+ * @param size write length from sector start, should be less than sector size
  * @return int
  */
 static int write_sector( long offset, const uint8_t* buf, size_t size )
 {
-    uint32_t addr      = FLASH_START_ADDR + offset;
+    uint32_t addr      = FLASH_START_ADDR + (uint32_t)offset;
     uint32_t addr_up   = FAL_ALIGN_UP( addr, FLASH_PAGE_SIZE );
     uint32_t addr_down = FAL_ALIGN_DOWN( addr, FLASH_PAGE_SIZE );
 
-    uint32_t addr_end      = addr + size;
+    uint32_t addr_end      = addr + (uint32_t)size;
     uint32_t addr_end_up   = FAL_ALIGN_UP( addr_end, FLASH_PAGE_SIZE );
     uint32_t addr_end_down = FAL_ALIGN_DOWN( addr_end, FLASH_PAGE_SIZE );
 
@@ -84,32 +96,33 @@ static int write_sector( long offset, const uint8_t* buf, size_t size )
     while ( cur_addr < addr_end_up ) {
         if ( cur_addr < addr ) {
             max_write_len = ( addr_up - addr );
-            write_len     = size >= max_write_len ? max_write_len : size;
-            norflash_write_page( buf, addr, write_len );
+            write_len     = (uint32_t)size >= max_write_len ? max_write_len : (uint32_t)size;
+            norflash_write_page( (uint8_t*)buf, addr, (uint16_t)write_len );
             buf += write_len;
         }
         else if ( cur_addr == addr_end_down ) {
             max_write_len = FLASH_PAGE_SIZE;
             write_len     = addr_end - cur_addr;
             write_len     = write_len >= max_write_len ? max_write_len : write_len;
-            norflash_write_page( buf, cur_addr, write_len );
+            norflash_write_page( (uint8_t*)buf, cur_addr, (uint16_t)write_len );
         }
         else {
-            norflash_write_page( buf, cur_addr, FLASH_PAGE_SIZE );
+            norflash_write_page( (uint8_t*)buf, cur_addr, FLASH_PAGE_SIZE );
             buf += FLASH_PAGE_SIZE;
         }
 
         cur_addr += FLASH_PAGE_SIZE;
     }
-    return size;
+    return (int)size;
 }
+
 static int write( long offset, const uint8_t* buf, size_t size )
 {
-    uint32_t addr      = FLASH_START_ADDR + offset;
+    uint32_t addr      = FLASH_START_ADDR + (uint32_t)offset;
     uint32_t addr_up   = FAL_ALIGN_UP( addr, FLASH_SECTOR_SIZE );
     uint32_t addr_down = FAL_ALIGN_DOWN( addr, FLASH_SECTOR_SIZE );
 
-    uint32_t addr_end      = addr + size;
+    uint32_t addr_end      = addr + (uint32_t)size;
     uint32_t addr_end_up   = FAL_ALIGN_UP( addr_end, FLASH_SECTOR_SIZE );
     uint32_t addr_end_down = FAL_ALIGN_DOWN( addr_end, FLASH_SECTOR_SIZE );
     uint32_t cur_addr      = addr_down;
@@ -117,75 +130,75 @@ static int write( long offset, const uint8_t* buf, size_t size )
     uint32_t max_write_len = 0;
     uint32_t write_len     = 0;
 
-    if ( addr_end_up > FLASH_END_ADDR || ( int )addr_end_down < FLASH_START_ADDR ) return -1;
-    //如果不使用内存分配可以定义一个static FLASH_SECTOR_SIZE 长度的buf
-    uint8_t* read_sector_buf = FAL_MALLOC( FLASH_SECTOR_SIZE );
-    if ( read_sector_buf == RT_NULL ) {
+    if ( addr_end_up > FLASH_END_ADDR || (int)addr_end_down < (int)FLASH_START_ADDR ) return -1;
+    uint8_t* read_sector_buf = (uint8_t*)malloc( FLASH_SECTOR_SIZE );
+    if ( read_sector_buf == NULL ) {
         return -2;
     }
     while ( cur_addr < addr_end_up ) {
-        // 首次扇区写
+        // First sector write
         if ( cur_addr < addr ) {
-            read( cur_addr - FLASH_START_ADDR, read_sector_buf, FLASH_SECTOR_SIZE );
+            read( (long)(cur_addr - FLASH_START_ADDR), read_sector_buf, FLASH_SECTOR_SIZE );
             max_write_len = ( addr_up - addr );
-            write_len     = size >= max_write_len ? max_write_len : size;
-            if ( judge_whether_erase( read_sector_buf + addr - cur_addr, write_len ) ){
-                norflash_erase_sector( get_sector( cur_addr ) );
-                FAL_MEMCPY( read_sector_buf + ( addr - cur_addr ), buf, write_len );
-                write_sector( cur_addr, read_sector_buf, FLASH_SECTOR_SIZE );
+            write_len     = (uint32_t)size >= max_write_len ? max_write_len : (uint32_t)size;
+            if ( judge_whether_erase( read_sector_buf + addr - cur_addr, (uint16_t)write_len ) ){
+                norflash_erase_sector( (uint32_t)get_sector( cur_addr ) );
+                memcpy( read_sector_buf + ( addr - cur_addr ), buf, write_len );
+                write_sector( (long)cur_addr, read_sector_buf, FLASH_SECTOR_SIZE );
             }
             else {
-                write_sector( addr, buf, write_len );
+                write_sector( (long)addr, buf, write_len );
             }
             buf += write_len;
         }
-        //最后一次扇区写
+        // Last sector write
         else if ( cur_addr == addr_end_down ) {
-            read( cur_addr - FLASH_START_ADDR, read_sector_buf, FLASH_SECTOR_SIZE );
+            read( (long)(cur_addr - FLASH_START_ADDR), read_sector_buf, FLASH_SECTOR_SIZE );
             max_write_len = FLASH_SECTOR_SIZE;
             write_len     = addr_end - cur_addr;
             write_len     = write_len >= max_write_len ? max_write_len : write_len;
-            if ( judge_whether_erase( read_sector_buf,  write_len ) ) {
-                FAL_MEMCPY( read_sector_buf, buf, write_len );
-                norflash_erase_sector( get_sector( cur_addr ) );
-                write_sector( cur_addr, read_sector_buf, FLASH_SECTOR_SIZE );
+            if ( judge_whether_erase( read_sector_buf, (uint16_t)write_len ) ) {
+                memcpy( read_sector_buf, buf, write_len );
+                norflash_erase_sector( (uint32_t)get_sector( cur_addr ) );
+                write_sector( (long)cur_addr, read_sector_buf, FLASH_SECTOR_SIZE );
             }
             else {
-                write_sector( cur_addr, buf, write_len );
+                write_sector( (long)cur_addr, buf, write_len );
             }
         }
-        //中间扇区写 直接擦除
+        // Middle sector write - directly erase
         else {
-            norflash_erase_sector( get_sector( cur_addr ) );
-            write_sector( cur_addr, buf, FLASH_SECTOR_SIZE );
+            norflash_erase_sector( (uint32_t)get_sector( cur_addr ) );
+            write_sector( (long)cur_addr, buf, FLASH_SECTOR_SIZE );
             buf += FLASH_SECTOR_SIZE;
         }
         cur_addr += FLASH_SECTOR_SIZE;
     }
-    FAL_FREE( read_sector_buf );
-    return size;
+    free( read_sector_buf );
+    return (int)size;
 }
 
 static int erase( long offset, size_t size )
 {
     int32_t  cur_erase_sector;
-    uint32_t addr      = FLASH_START_ADDR + offset;
+    uint32_t addr      = FLASH_START_ADDR + (uint32_t)offset;
     uint32_t addr_down = FAL_ALIGN_DOWN( addr, FLASH_SECTOR_SIZE );
 
-    uint32_t addr_end    = addr + size;
+    uint32_t addr_end    = addr + (uint32_t)size;
     uint32_t addr_end_up = FAL_ALIGN_UP( addr_end, FLASH_SECTOR_SIZE );
     uint32_t cur_addr    = addr_down;
 
     while ( cur_addr < addr_end_up ) {
         cur_erase_sector = get_sector( cur_addr );
         if ( cur_erase_sector == -1 ) {
-            return cur_addr - addr;
+            return (int)(cur_addr - addr);
         }
-        norflash_erase_sector( cur_erase_sector );
+        norflash_erase_sector( (uint32_t)cur_erase_sector );
         cur_addr += FLASH_SECTOR_SIZE;
     }
-    return size;
+    return (int)size;
 }
+
 const struct fal_flash_dev norflash0 = {
     .name       = "norflash0",
     .addr       = FLASH_START_ADDR,

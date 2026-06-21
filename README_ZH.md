@@ -1,10 +1,11 @@
-# FAL：Flash 抽象层
+# FAL：Flash 抽象层 (独立版)
 
 中文页 | [英文页](./README.md)
 
-### 从RT-Thread v4.1.0版本开始，FAL作为内部组件移到了系统内部，请移至：https://github.com/RT-Thread/rt-thread/tree/master/components/fal
-
-**此存储库不再维护。**
+> **这是 FAL 的独立版本**，从 [RT-Thread/components/fal](https://github.com/RT-Thread/rt-thread/tree/master/components/fal) 提取。
+> 已移除所有 RT-Thread 特定依赖，可在裸机或任意 RTOS 上使用。
+>
+> 如需查看 RT-Thread 原始集成版本，请切换到 [`rtthread`](../../tree/rtthread) 分支。
 
 ## 1、FAL介绍
 

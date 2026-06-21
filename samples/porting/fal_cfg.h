@@ -1,18 +1,18 @@
 /*
- * Copyright (c) 2006-2018, RT-Thread Development Team
+ * Copyright (c) 2006-2024, RT-Thread Development Team
  *
  * SPDX-License-Identifier: Apache-2.0
  *
  * Change Logs:
  * Date           Author       Notes
  * 2018-05-17     armink       the first version
+ * 2024-06-21     fool-cat     standalone: remove rtconfig.h / board.h includes
  */
 
 #ifndef _FAL_CFG_H_
 #define _FAL_CFG_H_
 
-#include <rtconfig.h>
-#include <board.h>
+#include <fal_def.h>
 
 #define NOR_FLASH_DEV_NAME             "norflash0"
 

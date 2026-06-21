@@ -1,25 +1,17 @@
 /*
- * Copyright (c) 2006-2018, RT-Thread Development Team
+ * Copyright (c) 2006-2024, RT-Thread Development Team
  *
  * SPDX-License-Identifier: Apache-2.0
  *
  * Change Logs:
  * Date           Author       Notes
  * 2018-05-17     armink       the first version
+ * 2024-06-21     fool-cat     standalone: remove RT-Thread dependencies
  */
 
 #include <fal.h>
-#include <rtdevice.h>
 
-#define DBG_TAG "FAL"
-#ifdef FAL_USING_DEBUG
-#define DBG_LVL DBG_LOG
-#else
-#define DBG_LVL DBG_WARNING
-#endif
-#include <rtdbg.h>
-
-static rt_uint8_t init_ok = 0;
+static uint8_t init_ok = 0;
 
 /**
  * FAL (Flash Abstraction Layer) initialization.
@@ -49,12 +41,12 @@ __exit:
     if ((result > 0) && (!init_ok))
     {
         init_ok = 1;
-        LOG_I("RT-Thread Flash Abstraction Layer initialize success.");
+        FAL_LOG_I("Flash Abstraction Layer (FAL) initialize success.");
     }
-    else if(result <= 0)
+    else if (result <= 0)
     {
         init_ok = 0;
-        LOG_E("RT-Thread Flash Abstraction Layer initialize failed.");
+        FAL_LOG_E("Flash Abstraction Layer (FAL) initialize failed.");
     }
 
     return result;

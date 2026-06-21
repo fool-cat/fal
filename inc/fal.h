@@ -1,18 +1,20 @@
 /*
- * Copyright (c) 2006-2018, RT-Thread Development Team
+ * Copyright (c) 2006-2024, RT-Thread Development Team
  *
  * SPDX-License-Identifier: Apache-2.0
  *
  * Change Logs:
  * Date           Author       Notes
  * 2018-05-17     armink       the first version
+ * 2024-06-21     fool-cat     standalone: remove RT-Thread device APIs, use stdint types
  */
 
 #ifndef _FAL_H_
 #define _FAL_H_
 
-#include <rtconfig.h>
-#include <fal_cfg.h>
+#include <stdint.h>
+#include <stddef.h>
+#include "fal_log.h"
 #include "fal_def.h"
 
 #ifdef __cplusplus
@@ -26,6 +28,13 @@ extern "C" {
  * @return >= 0: partitions total number
  */
 int fal_init(void);
+
+/**
+ * Check if the FAL is initialized successfully
+ *
+ * @return 0: not init or init failed; 1: init success
+ */
+int fal_init_check(void);
 
 /* =============== flash device operator API =============== */
 /**
@@ -56,7 +65,7 @@ const struct fal_partition *fal_partition_find(const char *name);
  *
  * @return partition table
  */
-const struct fal_partition *fal_get_partition_table(rt_size_t *len);
+const struct fal_partition *fal_get_partition_table(size_t *len);
 
 /**
  * set partition table temporarily
@@ -65,7 +74,7 @@ const struct fal_partition *fal_get_partition_table(rt_size_t *len);
  * @param table partition table
  * @param len partition table length
  */
-void fal_set_partition_table_temp(struct fal_partition *table, rt_size_t len);
+void fal_set_partition_table_temp(struct fal_partition *table, size_t len);
 
 /**
  * read data from partition
@@ -78,7 +87,7 @@ void fal_set_partition_table_temp(struct fal_partition *table, rt_size_t len);
  * @return >= 0: successful read data size
  *           -1: error
  */
-int fal_partition_read(const struct fal_partition *part, rt_uint32_t addr, rt_uint8_t *buf, rt_size_t size);
+int fal_partition_read(const struct fal_partition *part, uint32_t addr, uint8_t *buf, size_t size);
 
 /**
  * write data to partition
@@ -91,7 +100,7 @@ int fal_partition_read(const struct fal_partition *part, rt_uint32_t addr, rt_ui
  * @return >= 0: successful write data size
  *           -1: error
  */
-int fal_partition_write(const struct fal_partition *part, rt_uint32_t addr, const rt_uint8_t *buf, rt_size_t size);
+int fal_partition_write(const struct fal_partition *part, uint32_t addr, const uint8_t *buf, size_t size);
 
 /**
  * erase partition data
@@ -103,7 +112,7 @@ int fal_partition_write(const struct fal_partition *part, rt_uint32_t addr, cons
  * @return >= 0: successful erased data size
  *           -1: error
  */
-int fal_partition_erase(const struct fal_partition *part, rt_uint32_t addr, rt_size_t size);
+int fal_partition_erase(const struct fal_partition *part, uint32_t addr, size_t size);
 
 /**
  * erase partition all data
@@ -119,39 +128,6 @@ int fal_partition_erase_all(const struct fal_partition *part);
  * print the partition table
  */
 void fal_show_part_table(void);
-
-/* =============== API provided to RT-Thread =============== */
-/**
- * create RT-Thread block device by specified partition
- *
- * @param parition_name partition name
- *
- * @return != NULL: created block device
- *            NULL: created failed
- */
-struct rt_device *fal_blk_device_create(const char *parition_name);
-
-#if defined(RT_USING_MTD_NOR)
-/**
- * create RT-Thread MTD NOR device by specified partition
- *
- * @param parition_name partition name
- *
- * @return != NULL: created MTD NOR device
- *            NULL: created failed
- */
-struct rt_device *fal_mtd_nor_device_create(const char *parition_name);
-#endif /* defined(RT_USING_MTD_NOR) */
-
-/**
- * create RT-Thread char device by specified partition
- *
- * @param parition_name partition name
- *
- * @return != NULL: created char device
- *            NULL: created failed
- */
-struct rt_device *fal_char_device_create(const char *parition_name);
 
 #ifdef __cplusplus
 }
